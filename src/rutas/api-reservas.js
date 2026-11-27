@@ -5,7 +5,7 @@ function crearRouterApiReservas(controlador) {
 
   // GET /api/reservas
   // GET /api/reservas?sala=Sala%20Norte
-  router.get("/", controlador.listar);
+  router.get("/", controlador.listarApi);
 
   // GET /api/reservas/:id
   router.get("/:id", controlador.buscarPorId);

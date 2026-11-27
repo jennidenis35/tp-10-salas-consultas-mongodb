@@ -1,4 +1,4 @@
-function crearControladorApiReservas(servicio) {
+const crearControladorApiReservas = (servicio) => {
   const camposPUT = [
     "estudiante",
     "email",
@@ -23,6 +23,8 @@ function crearControladorApiReservas(servicio) {
   const turnosPermitidos = ["Mañana", "Tarde", "Noche"];
 
   const estadosPermitidos = ["pendiente", "confirmada"];
+
+  const ordenesPermitidos = ["estudiante", "personas-asc", "personas-desc"];
 
   // Comprobar que el cuerpo sea un objeto JSON.
   function esObjetoValido(body) {
@@ -101,29 +103,84 @@ function crearControladorApiReservas(servicio) {
   }
 
   // GET /api/reservas
-  async function listar(req, res, next) {
+  async function listarApi(req, res, next) {
     try {
-      const { sala } = req.query;
+      const { sala, orden, pagina, limite } = req.query;
 
-      if (Object.keys(req.query).some((clave) => clave !== "sala")) {
+      // Permitir solamente los parámetros establecidos.
+      const parametrosPermitidos = ["sala", "orden", "pagina", "limite"];
+
+      if (
+        Object.keys(req.query).some(
+          (clave) => !parametrosPermitidos.includes(clave),
+        )
+      ) {
         return res.status(400).json({
-          error: "Solo se permite el filtro sala.",
+          error: "Se enviaron parámetros no permitidos.",
         });
       }
 
-      if (Array.isArray(sala)) {
-        return res.status(400).json({
-          error: "El parámetro sala no puede repetirse.",
-        });
+      // Comprobar que los parámetros no se repitan.
+      for (const [nombre, valor] of Object.entries(req.query)) {
+        if (Array.isArray(valor)) {
+          return res.status(400).json({
+            error: `El parámetro ${nombre} no puede repetirse.`,
+          });
+        }
       }
 
-      const filtros = {};
-
+      // Validar que la sala no esté vacía.
       if (sala !== undefined) {
-        filtros.sala = sala;
+        if (typeof sala !== "string" || !sala.trim()) {
+          return res.status(400).json({
+            error: "El parámetro sala no puede estar vacío.",
+          });
+        }
       }
 
-      const reservas = await servicio.listar(filtros);
+      // Validar el criterio de ordenamiento.
+      if (orden !== undefined && !ordenesPermitidos.includes(orden)) {
+        return res.status(400).json({
+          error: "El criterio de ordenamiento no está permitido.",
+        });
+      }
+
+      // Establecer los valores predeterminados.
+      const numeroPagina = pagina === undefined ? 1 : Number(pagina);
+      const cantidadLimite = limite === undefined ? 2 : Number(limite);
+
+      // Validar el número de página.
+      if (
+        typeof pagina !== "undefined" &&
+        (!/^\d+$/.test(pagina) ||
+          !Number.isInteger(numeroPagina) ||
+          numeroPagina < 1 ||
+          numeroPagina > 1000)
+      ) {
+        return res.status(400).json({
+          error: "La página debe ser un entero entre 1 y 1000.",
+        });
+      }
+
+      // Validar el límite de resultados.
+      if (
+        typeof limite !== "undefined" &&
+        (!/^\d+$/.test(limite) ||
+          !Number.isInteger(cantidadLimite) ||
+          cantidadLimite < 1 ||
+          cantidadLimite > 20)
+      ) {
+        return res.status(400).json({
+          error: "El límite debe ser un entero entre 1 y 20.",
+        });
+      }
+
+      const reservas = await servicio.consultar(
+        sala,
+        orden,
+        numeroPagina,
+        cantidadLimite,
+      );
 
       return res.status(200).json(reservas);
     } catch (error) {
@@ -404,13 +461,13 @@ function crearControladorApiReservas(servicio) {
   }
 
   return {
-    listar,
+    listarApi,
     buscarPorId,
     crear,
     reemplazar,
     actualizarParcial,
     eliminar,
   };
-}
+};
 
 module.exports = crearControladorApiReservas;

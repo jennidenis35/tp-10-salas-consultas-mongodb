@@ -1,6 +1,6 @@
 
 {
-  "name": "tp-09-salas-crud-mongodb",
+  "name": "tp-10-salas-consultas-mongodb",
   "version": "1.0.0",
   "description": "API REST CRUD de reservas de salas con Node.js, Express y MongoDB Atlas",
   "main": "src/index.js",
